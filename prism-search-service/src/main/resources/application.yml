@@ -1,0 +1,35 @@
+server:
+  port: 8082
+  shutdown: graceful
+
+spring:
+  application:
+    name: prism-search-service
+  threads:
+    virtual:
+      enabled: true
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: prism-search-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+  elasticsearch:
+    uris: http://localhost:9200
+
+logging:
+  level:
+    com.nexus.prism.search: DEBUG
+    org.springframework.kafka: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health,info,prometheus"
+  metrics:
+    tags:
+      application: ${spring.application.name}
