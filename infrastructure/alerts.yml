@@ -1,0 +1,61 @@
+groups:
+  - name: nexus-service-alerts
+    rules:
+      - alert: NexusServiceDown
+        expr: up{job=~"sentinel-engine|prism-command|prism-search"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service {{ $labels.job }} is down"
+          description: "Prometheus failed to scrape {{ $labels.instance }} ({{ $labels.job }}) for more than 30 seconds. Run scripts/health-check.sh and check service logs."
+
+      - alert: NexusHigh5xxErrorRate
+        expr: |
+          (
+            sum by (application) (rate(http_server_requests_seconds_count{status=~"5.."}[2m]))
+            /
+            clamp_min(sum by (application) (rate(http_server_requests_seconds_count[2m])), 0.001)
+          ) > 0.05
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High HTTP 5xx error rate on {{ $labels.application }}"
+          description: "More than 5% of requests returned 5xx over the last 2 minutes on {{ $labels.application }}."
+
+      - alert: NexusHighBookingLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le, uri) (rate(http_server_requests_seconds_bucket{application="sentinel-booking-service"}[2m]))
+          ) > 1.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High p95 latency on sentinel-booking-service ({{ $labels.uri }})"
+          description: "p95 latency exceeded 1.5s for 2 minutes. Check Redis lock contention, HikariCP pool pressure, and Postgres health."
+
+      - alert: NexusHighJvmHeapUsage
+        expr: |
+          (
+            sum by (application) (jvm_memory_used_bytes{area="heap"})
+            /
+            clamp_min(sum by (application) (jvm_memory_max_bytes{area="heap"} > 0), 1)
+          ) > 0.85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High JVM heap usage on {{ $labels.application }}"
+          description: "Heap utilization exceeded 85% for more than 2 minutes on {{ $labels.application }}."
+
+      - alert: NexusHikariPoolSaturation
+        expr: hikaricp_connections_pending > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HikariCP pool saturation on {{ $labels.application }} ({{ $labels.pool }})"
+          description: "Threads are waiting for DB connections in pool {{ $labels.pool }}. Inspect slow queries and DB health."

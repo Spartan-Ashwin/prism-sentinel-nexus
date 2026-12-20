@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, sysde-ops ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-unit-test:
+    name: Build, Unit Tests & Package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Compile all modules
+        run: mvn -B -ntp clean test-compile
+
+      - name: Run unit tests (no live infrastructure required)
+        run: mvn -B -ntp -pl sentinel-booking-service -Dtest=BookingServiceTest test
+
+      - name: Package artifacts
+        run: mvn -B -ntp package -DskipTests
+
+      - name: Upload built JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-service-jars
+          path: |
+            sentinel-booking-service/target/*.jar
+            prism-command-service/target/*.jar
+            prism-search-service/target/*.jar
+          retention-days: 7
+
+  ops-config-validation:
+    name: Validate Scripts, Compose & Observability Configs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Bash scripts syntax
+        run: bash -n scripts/health-check.sh
+
+      - name: Validate Python scripts syntax
+        run: python3 -m py_compile scripts/log-error-summary.py
+
+      - name: Validate Grafana dashboard JSON
+        run: python3 -m json.tool infrastructure/grafana/dashboards/nexus-overview.json > /dev/null
+
+      - name: Validate Docker Compose config
+        run: docker compose config --quiet
+
+      - name: Validate Prometheus config and alert rules
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/infrastructure:/etc/prometheus:ro" \
+            prom/prometheus:latest \
+            check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/infrastructure:/etc/prometheus:ro" \
+            prom/prometheus:latest \
+            check rules /etc/prometheus/alerts.yml

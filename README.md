@@ -134,9 +134,25 @@ curl -X POST http://localhost:8083/connectors/ \
 
 ### 📊 Observability & Access Points
 
-- **Prometheus Targets:** http://localhost:9090/targets
+- **Grafana Dashboard (auto-provisioned):** http://localhost:3000 (`admin` / `admin` → folder **Nexus** → *Prism x Sentinel Nexus - System Health*)
+- **Prometheus Targets & Alerts:** http://localhost:9090/targets and http://localhost:9090/alerts
 - **Swagger UI (Search Service):** http://localhost:8082/swagger-ui/index.html
 - **Search API Endpoint:** `POST /api/v1/discovery/search`
+
+---
+
+## 🛡️ CI/CD, Alerting & Operational Runbooks
+
+- **GitHub Actions CI:** [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) — compiles all modules on JDK 21, runs `BookingServiceTest` (JUnit 5 + Mockito), packages JAR artifacts, and validates Bash/Python scripts, Grafana JSON, Docker Compose, and Prometheus alert rules via `promtool`.
+- **Prometheus Alert Rules:** [`infrastructure/alerts.yml`](./infrastructure/alerts.yml) — alerts for service downtime, HTTP 5xx rate (>5%), booking p95 latency (>1.5s), JVM heap (>85%), and HikariCP pool saturation.
+- **Grafana Provisioning:** [`infrastructure/grafana/`](./infrastructure/grafana/) — auto-provisions the Prometheus datasource and system health dashboard on `docker compose up -d`.
+- **Ops Scripts:**
+  - [`scripts/health-check.sh`](./scripts/health-check.sh) — checks `/actuator/health`, infra TCP/HTTP endpoints, and host disk/memory snapshot.
+  - [`scripts/log-error-summary.py`](./scripts/log-error-summary.py) — parses logs for `ERROR`/`WARN`/exceptions/HTTP `5xx` with `--json` and `--fail-on-error` modes.
+- **Runbooks (`docs/runbooks/`):**
+  - [`kafka-dlt-spike.md`](./docs/runbooks/kafka-dlt-spike.md) — Kafka lag, `.DLT` inspection, outbox backlog triage, and safe replay.
+  - [`high-latency-or-dependency-down.md`](./docs/runbooks/high-latency-or-dependency-down.md) — latency spikes, Redis lock timeouts, HikariCP/Postgres, and Elasticsearch recovery.
+  - [`deploy-and-rollback.md`](./docs/runbooks/deploy-and-rollback.md) — pre-flight checks, rollout, smoke test, and rollback steps.
 
 ---
 
