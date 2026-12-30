@@ -39,8 +39,8 @@ services:
     ports:
       - "5432:5432"  # Standard PG Port
     environment:
-      POSTGRES_USER: sentinel_user
-      POSTGRES_PASSWORD: sentinel_password
+      POSTGRES_USER: ${SENTINEL_DB_USER:-sentinel_user}
+      POSTGRES_PASSWORD: ${SENTINEL_DB_PASSWORD}
       POSTGRES_DB: sentinel_core
       TZ: UTC
     volumes:
@@ -65,8 +65,8 @@ services:
     ports:
       - "5433:5432" # Mapped to 5433 to avoid conflict with Sentinel
     environment:
-      POSTGRES_USER: prism_admin
-      POSTGRES_PASSWORD: prism_password
+      POSTGRES_USER: ${PRISM_DB_USER:-prism_admin}
+      POSTGRES_PASSWORD: ${PRISM_DB_PASSWORD}
       POSTGRES_DB: prism_core
     command: ["postgres", "-c", "wal_level=logical"]
     volumes:
@@ -95,7 +95,7 @@ services:
       - nexus-kafka
       - prism-postgres
     ports:
-      - "8083:8083"
+      - "8085:8083"
     environment:
       BOOTSTRAP_SERVERS: nexus-kafka:29092
       GROUP_ID: 1
@@ -130,7 +130,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
     volumes:
       - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards:ro

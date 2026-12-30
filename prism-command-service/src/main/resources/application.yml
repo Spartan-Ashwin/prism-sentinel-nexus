@@ -11,8 +11,8 @@ spring:
 
   datasource:
     url: jdbc:postgresql://localhost:5433/prism_core
-    username: prism_admin
-    password: prism_password
+    username: ${PRISM_DB_USER:prism_admin}
+    password: ${PRISM_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
       pool-name: prism-command-hikari-pool
@@ -50,3 +50,6 @@ management:
     distribution:
       percentiles-histogram:
         http.server.requests: true
+
+demo:
+  mode: ${DEMO_MODE:false}

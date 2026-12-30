@@ -16,6 +16,15 @@ target/
 .DS_Store
 Thumbs.db
 
+# Security: Ignore environment files and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.p12
+
 # Logs
 *.log
 
@@ -29,3 +38,12 @@ mvnw
 mvnw.cmd
 .DS_Store
 Thumbs.db
+
+# Security: Ignore environment files and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.p12
