@@ -1,0 +1,49 @@
+# Build Artifacts
+target/
+*.jar
+*.war
+*.class
+
+# IDE Files (Never commit these)
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# Security: Ignore environment files and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.p12
+
+# Logs
+*.log
+
+target/
+*.class
+*.jar
+.idea/
+*.iml
+.mvn/
+mvnw
+mvnw.cmd
+.DS_Store
+Thumbs.db
+
+# Security: Ignore environment files and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.p12
