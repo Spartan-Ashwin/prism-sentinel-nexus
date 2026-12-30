@@ -57,11 +57,11 @@ flowchart LR
 
 ---
 
-## 4. Demo (GIF / Video)
+## 4. Demo (Video & Project Report)
 
-- **Recorded walkthrough:** `[ADD_DEMO_GIF_OR_VIDEO_URL_AFTER_RECORDING]`
-- **Local interactive console:** Start the unified stack from `F:\projects\README.md`, then open `http://localhost:5173` (tabs: Dashboard, Events & Checkout Saga, Race Lab, Reliability & Pipeline, Security Lab, Provider & Messaging).
-- **Recommended 10-minute walkthrough:** Show Events & fuzzy search (`Concrt`), run Race Lab (`NO_GUARDS` vs `FENCING_ONLY` vs `FULL_PROTECTION`), hold/confirm a seat and send a duplicate webhook (`0` refunds), pause outbox/inject consumer failure, and inspect a booking pipeline trace.
+- **End-to-end demo video (with live captions):** [Prism Sentinel Nexus.mp4 (Google Drive)](https://drive.google.com/file/d/17O_5LU88cV-Ldfkj7n0RbrWgVulXnUvu/view?usp=sharing)
+- **Downloadable technical report (PDF):** [`docs/Prism-Sentinel-Nexus-Project-Report.pdf`](./docs/Prism-Sentinel-Nexus-Project-Report.pdf)
+- **Interactive demo console (local):** Start the stack and open `http://localhost:5173/?mode=prism` (Dashboard, Events & Seat Map, Race Lab, Reliability & Pipeline).
 
 ---
 
