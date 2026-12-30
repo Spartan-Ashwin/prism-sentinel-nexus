@@ -27,6 +27,18 @@ spring:
         jdbc:
           time_zone: UTC
 
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema-contract.sql
+
+demo:
+  mode: ${DEMO_MODE:false}
+
+payment:
+  processing:
+    url: ${PAYMENT_PROCESSING_URL:http://localhost:8092}
+
   data:
     redis:
       host: localhost

@@ -23,8 +23,21 @@ public class OutboxPublisher {
     @Value("${outbox.max-attempts:8}")
     private int maxAttempts;
 
+    private volatile boolean paused = false;
+
+    public boolean isPaused() {
+        return paused;
+    }
+
+    public void setPaused(boolean paused) {
+        this.paused = paused;
+    }
+
     @Scheduled(fixedDelay = 1000)
     public void publishPendingEvents() {
+        if (paused) {
+            return;
+        }
         List<OutboxEvent> ready = outboxRepository.findReadyToPublish(
                 OutboxEvent.OutboxStatus.PENDING,
                 Instant.now(),

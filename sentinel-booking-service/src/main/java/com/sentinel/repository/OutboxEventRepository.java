@@ -28,6 +28,10 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, UUID> 
             Pageable pageable
     );
 
+    long countByStatus(OutboxEvent.OutboxStatus status);
+
+    List<OutboxEvent> findTop50ByOrderByCreatedAtDesc();
+
     @Modifying
     @Transactional
     @Query("DELETE FROM OutboxEvent o WHERE o.status = :status AND o.publishedAt < :cutoff")

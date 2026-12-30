@@ -50,3 +50,6 @@ management:
     distribution:
       percentiles-histogram:
         http.server.requests: true
+
+demo:
+  mode: ${DEMO_MODE:false}

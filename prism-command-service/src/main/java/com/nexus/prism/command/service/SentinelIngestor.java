@@ -17,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Slf4j
 @Service
@@ -27,44 +29,53 @@ public class SentinelIngestor {
     private final ProcessedEventRepository processedEventRepository;
     private final ObjectMapper objectMapper;
 
+    private final AtomicInteger failNextCount = new AtomicInteger(0);
+    private final AtomicLong duplicatesSkipped = new AtomicLong(0);
+
     @Transactional
     @KafkaListener(topics = "sentinel.public.ticketing", groupId = "prism-ingest-group")
     public void ingestSentinelSignal(@Payload String message,
                                      @Header(KafkaHeaders.RECEIVED_KEY) String seatId) throws JsonProcessingException {
-        JsonNode root = objectMapper.readTree(message);
+        int remaining = failNextCount.getAndUpdate(v -> v > 0 ? v - 1 : 0);
+        if (remaining > 0) {
+            throw new IllegalStateException("Simulated consumer failure (" + (remaining - 1) + " remaining)");
+        }
 
+        JsonNode root = objectMapper.readTree(message);
         String rawEventId = root.path("eventId").asText("");
         if (rawEventId.isBlank()) {
-            throw new IllegalArgumentException("Missing eventId in TicketSoldEvent payload");
+            throw new IllegalArgumentException("Missing eventId in ticketing payload");
         }
         UUID eventId = UUID.fromString(rawEventId);
 
-        // Atomic deduplication in the same transaction as the Event insert;
-        // ON CONFLICT DO NOTHING returns 0 on redelivery without marking the Hibernate session rollback-only.
         if (processedEventRepository.claimIfAbsent(eventId) == 0) {
+            duplicatesSkipped.incrementAndGet();
             log.info("Duplicate event skipped. EventID: {}, Seat: {}", eventId, seatId);
             return;
         }
 
-        log.info("⚡ [Prism] Signal Received for Seat: {} (EventID: {})", seatId, eventId);
-
         String status = root.path("status").asText("UNKNOWN");
         String timestamp = root.path("timestamp").asText();
+        String bookingId = root.path("bookingId").asText("");
 
         Event prismEvent = Event.builder()
-                .title("Seat Reservation: " + seatId)
-                .category("TICKETING")
+                .title("Seat Reservation: " + seatId + " (" + status + ")")
+                .category("ACTIVITY")
                 .status(Event.EventStatus.RECEIVED)
                 .metadata(Map.of(
                         "source", "SENTINEL",
                         "external_event_id", eventId.toString(),
                         "external_status", status,
                         "seat_id", seatId,
+                        "booking_id", bookingId,
                         "occurred_at", timestamp
                 ))
                 .build();
 
         eventRepository.save(prismEvent);
-        log.info("💾 [Prism] Signal persisted. Event ID: {}", prismEvent.getId());
     }
+
+    public int getFailNextCount() { return failNextCount.get(); }
+    public void setFailNextCount(int count) { failNextCount.set(Math.max(0, count)); }
+    public long getDuplicatesSkipped() { return duplicatesSkipped.get(); }
 }
